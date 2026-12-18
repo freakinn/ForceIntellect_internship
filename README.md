@@ -177,3 +177,52 @@ Do not add code, screenshots, notebooks or other files inside `submission/`. You
 4. **Honest reporting.** If something does not work, say so in your report. Honest engineering and clear reasoning are valued more than artificially impressive results.
 
 This assignment tests how you approach a real-world AI engineering problem. A perfect, production-ready system is not expected. We want to see whether you can break down a problem, make sensible technical decisions, build a working solution, evaluate it honestly and understand its limitations.
+
+## Running the implementation
+
+Use Python 3.10 or newer from the repository root. The solution uses the Python
+standard library and runs locally. No package installation, model downloads,
+API key or external service is required.
+
+Build the knowledge index from the historical tickets and module notes.
+
+```bash
+python -m solution index --tickets data/tickets/past_tickets.json
+```
+
+Create a JSONL input file from the practice ticket inputs for testing.
+
+```bash
+python -c "import json; from pathlib import Path; data = json.loads(Path('data/tickets/practice_tickets.json').read_text(encoding='utf-8')); Path('my_tickets.jsonl').write_text(''.join(json.dumps(item['input']) + chr(10) for item in data), encoding='utf-8')"
+python -m solution predict --input my_tickets.jsonl --output predictions.jsonl
+```
+
+View a prediction using the caller's role and assignment.
+
+```bash
+python -m solution view --predictions predictions.jsonl --ticket-id T-20003 --role client
+python -m solution view --predictions predictions.jsonl --ticket-id T-20003 --role developer --user dev_17 --assigned-to dev_17
+```
+
+The raw prediction file and knowledge index contain internal developer material
+and should be stored with restricted access. The `view` command is the
+application's role-filtered interface. It takes the caller identity and ticket
+assignment from command-line arguments.
+
+Generate the metrics on the labelled practice set.
+
+```bash
+python -m solution evaluate --gold data/tickets/practice_tickets.json --out submission/metrics.json
+```
+
+The evaluation also prints the 95th-percentile latency and percentage of
+tickets completed within 15 seconds. It uses `CANDIDATE_NAME` when set in
+the shell, otherwise it uses the configured Git user name. See `.env.example`.
+For example, in PowerShell set `$env:CANDIDATE_NAME = "Your Name"` before
+running the evaluation.
+
+Run the submission format check after completing the provided report template.
+
+```bash
+python validation/validate_submission.py --submission submission/ --predictions predictions.jsonl
+```
